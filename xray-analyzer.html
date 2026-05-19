@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>X-Ray Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #070d18;
+      --surface:   #0e1a2e;
+      --card:      #111f35;
+      --border:    #1c3154;
+      --accent:    #00d4ff;
+      --accent2:   #0077ff;
+      --success:   #00e5a0;
+      --error:     #ff4d6d;
+      --text:      #e8f0fe;
+      --muted:     #6b84a3;
+      --glow:      0 0 40px rgba(0,212,255,.18);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,119,255,.07) 0%, transparent 70%);
+      top: -200px; left: -200px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 48px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7,13,24,.85);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { width: 22px; height: 22px; }
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem; font-weight: 800;
+      letter-spacing: -.02em;
+    }
+    .logo-text span { color: var(--accent); }
+    .badge {
+      font-size: .7rem; font-weight: 500;
+      background: rgba(0,212,255,.1);
+      color: var(--accent);
+      border: 1px solid rgba(0,212,255,.25);
+      padding: 4px 10px; border-radius: 20px;
+      letter-spacing: .05em; text-transform: uppercase;
+    }
+
+    /* ── Main ── */
+    main {
+      position: relative; z-index: 5;
+      max-width: 1100px; margin: 0 auto;
+      padding: 52px 24px 80px;
+    }
+
+    .hero-title {
+      text-align: center;
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800; line-height: 1.15;
+      margin-bottom: 12px;
+      animation: fadeUp .6s ease both;
+    }
+    .hero-title span {
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      text-align: center; color: var(--muted);
+      font-size: 1rem; margin-bottom: 52px;
+      animation: fadeUp .6s .1s ease both;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      animation: fadeUp .6s .2s ease both;
+    }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .3s;
+    }
+    .card:hover { border-color: rgba(0,212,255,.3); }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .card:hover::before { opacity: 1; }
+
+    .card-label {
+      font-family: 'Syne', sans-serif;
+      font-size: .7rem; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-label::before {
+      content: '';
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* ── Drop Zone ── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      min-height: 220px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 14px; cursor: pointer;
+      transition: all .3s;
+      position: relative;
+      background: rgba(0,212,255,.02);
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(0,212,255,.05);
+      box-shadow: var(--glow);
+    }
+    .drop-zone input { display: none; }
+    .drop-icon {
+      width: 52px; height: 52px;
+      background: rgba(0,212,255,.08);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(0,212,255,.2);
+    }
+    .drop-icon svg { width: 26px; height: 26px; stroke: var(--accent); }
+    .drop-text { font-size: .9rem; color: var(--muted); text-align: center; }
+    .drop-text strong { color: var(--text); display: block; font-size: 1rem; }
+    .drop-hint { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── Preview ── */
+    .preview-wrap {
+      display: none;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    .preview-wrap img {
+      width: 100%; display: block;
+      max-height: 300px; object-fit: contain;
+      background: #000;
+    }
+    .preview-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(7,13,24,.9));
+      padding: 16px 14px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .file-info { font-size: .78rem; color: var(--muted); }
+    .file-info strong { color: var(--text); display: block; }
+    .remove-btn {
+      background: rgba(255,77,109,.15); border: 1px solid rgba(255,77,109,.3);
+      color: var(--error); padding: 5px 12px; border-radius: 8px;
+      font-size: .75rem; cursor: pointer; transition: all .2s;
+    }
+    .remove-btn:hover { background: rgba(255,77,109,.25); }
+
+    /* ── Analyze Button ── */
+    .btn-wrap { margin-top: 22px; }
+    .btn-analyze {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      border: none; border-radius: 14px;
+      color: #fff; font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      letter-spacing: .04em; cursor: pointer;
+      transition: all .3s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      position: relative; overflow: hidden;
+    }
+    .btn-analyze::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #005dcc, #00a8cc);
+      opacity: 0; transition: opacity .3s;
+    }
+    .btn-analyze:hover:not(:disabled)::before { opacity: 1; }
+    .btn-analyze:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,119,255,.4); }
+    .btn-analyze:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-analyze span { position: relative; z-index: 1; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin .7s linear infinite; display: none;
+    }
+
+    /* ── Output Card ── */
+    .output-placeholder {
+      min-height: 220px; border-radius: 12px;
+      border: 2px dashed var(--border);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 12px; color: var(--muted);
+    }
+    .output-placeholder svg { width: 48px; height: 48px; stroke: var(--border); }
+    .output-placeholder p { font-size: .88rem; }
+
+    .output-img-wrap { display: none; }
+    .output-img-wrap img {
+      width: 100%; border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block; max-height: 320px;
+      object-fit: contain; background: #000;
+    }
+    .output-actions {
+      display: flex; gap: 10px; margin-top: 14px;
+    }
+    .btn-download {
+      flex: 1; padding: 12px;
+      background: rgba(0,229,160,.1);
+      border: 1px solid rgba(0,229,160,.3);
+      color: var(--success); border-radius: 10px;
+      font-size: .88rem; font-weight: 600;
+      cursor: pointer; display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+      transition: all .2s;
+    }
+    .btn-download:hover { background: rgba(0,229,160,.2); }
+
+    /* ── Scanning overlay ── */
+    .scan-overlay {
+      display: none;
+      position: absolute; inset: 0; border-radius: 12px;
+      background: rgba(7,13,24,.6);
+      overflow: hidden;
+    }
+    .scan-line {
+      position: absolute; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: scan 2s linear infinite;
+    }
+    .scan-overlay.active { display: block; }
+
+    /* ── Error / Success notice ── */
+    .notice {
+      display: none; margin-top: 14px;
+      padding: 12px 16px; border-radius: 10px;
+      font-size: .85rem; align-items: center; gap: 10px;
+    }
+    .notice.error {
+      background: rgba(255,77,109,.1);
+      border: 1px solid rgba(255,77,109,.3);
+      color: var(--error);
+    }
+    .notice.success {
+      background: rgba(0,229,160,.1);
+      border: 1px solid rgba(0,229,160,.3);
+      color: var(--success);
+    }
+
+    /* ── Status bar ── */
+    .status-bar {
+      margin-top: 32px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 24px;
+      display: flex; align-items: center;
+      gap: 16px; font-size: .82rem; color: var(--muted);
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      flex-shrink: 0;
+    }
+    .status-bar span { color: var(--text); font-weight: 500; }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 5;
+      text-align: center;
+      padding: 24px;
+      font-size: .78rem; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    footer span { color: var(--accent); }
+
+    /* ── Keyframes ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes scan {
+      0%   { top: 0; }
+      100% { top: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Header ─── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/>
+      </svg>
+    </div>
+    <div class="logo-text">X<span>-Ray</span> Analyzer</div>
+  </div>
+  <div class="badge">AI Powered</div>
+</header>
+
+<!-- ─── Main ─── -->
+<main>
+  <h1 class="hero-title">Upload. Analyze. <span>Diagnose.</span></h1>
+  <p class="hero-sub">Upload a chest X-ray image and let your model generate the analyzed output instantly.</p>
+
+  <div class="grid">
+
+    <!-- ── Upload Card ── -->
+    <div class="card">
+      <div class="card-label">Upload X-Ray Image</div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,.tif,.tiff"/>
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="drop-text">
+          <strong>Drag & Drop or Click to Upload</strong>
+          Supported: JPG, PNG, BMP, TIFF
+        </div>
+        <div class="drop-hint">Maximum file size: 20 MB</div>
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-wrap" id="previewWrap" style="margin-top:16px;">
+        <img id="previewImg" src="" alt="X-Ray Preview"/>
+        <div class="preview-overlay">
+          <div class="file-info">
+            <strong id="fileName">—</strong>
+            <span id="fileSize">—</span>
+          </div>
+          <button class="remove-btn" onclick="removeFile()">✕ Remove</button>
+        </div>
+      </div>
+
+      <div class="btn-wrap">
+        <button class="btn-analyze" id="analyzeBtn" disabled onclick="analyzeImage()">
+          <span class="spinner" id="spinner"></span>
+          <span id="btnText">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            Analyze X-Ray
+          </span>
+        </button>
+      </div>
+
+      <div class="notice error" id="errorNotice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="errorMsg">Something went wrong.</span>
+      </div>
+    </div>
+
+    <!-- ── Output Card ── -->
+    <div class="card">
+      <div class="card-label">Model Output</div>
+
+      <div class="output-placeholder" id="outputPlaceholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 21V9"/>
+        </svg>
+        <p>Analyzed result will appear here</p>
+      </div>
+
+      <div class="output-img-wrap" id="outputImgWrap">
+        <div style="position:relative;">
+          <img id="outputImg" src="" alt="Model Output"/>
+          <div class="scan-overlay" id="scanOverlay">
+            <div class="scan-line"></div>
+          </div>
+        </div>
+        <div id="detectionInfo" style="display:none; margin-top:14px; padding:12px 16px; border-radius:10px; background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.2); font-size:.88rem; color:var(--text); display:flex; align-items:center; gap:10px;">
+          <span style="font-weight:700; color:var(--accent);" id="detectionCount">0</span> detection(s) found
+        </div>
+        <div class="output-actions">
+          <button class="btn-download" id="downloadBtn" onclick="downloadResult()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download Result
+          </button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /grid -->
+
+
+
+
+</main>
+
+<!-- ─── Footer ─── -->
+<footer>Powered by <span>Your X-Ray Model</span> &nbsp;·&nbsp; Built with precision</footer>
+
+
+<script>
+  // ════════════════════════════════════════════════
+  // 🔧 REPLACE THIS URL WITH YOUR MODEL API ENDPOINT
+  const API_URL = "http://localhost:5000/predict";
+  // ════════════════════════════════════════════════
+
+
+
+  let selectedFile = null;
+
+  /* ── File Input ── */
+  const dropZone  = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  function handleFile(file) {
+    if (!file) return;
+    const allowed = ['image/jpeg','image/png','image/bmp','image/tiff'];
+    if (!allowed.includes(file.type)) {
+      showError('Unsupported file type. Please upload JPG, PNG, BMP, or TIFF.');
+      return;
+    }
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      document.getElementById('previewImg').src = ev.target.result;
+      document.getElementById('previewWrap').style.display = 'block';
+      document.getElementById('dropZone').style.display = 'none';
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSize').textContent = formatSize(file.size);
+      document.getElementById('analyzeBtn').disabled = false;
+      hideError();
+      resetOutput();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeFile() {
+    selectedFile = null;
+    fileInput.value = '';
+    document.getElementById('previewWrap').style.display = 'none';
+    document.getElementById('dropZone').style.display = 'flex';
+    document.getElementById('analyzeBtn').disabled = true;
+    hideError();
+    resetOutput();
+  }
+
+  /* ── Analyze ── */
+  async function analyzeImage() {
+    if (!selectedFile) return;
+
+    setLoading(true);
+    resetOutput();
+    showScanOverlay(true);
+    hideError();
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || `Server responded with status ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // ── Handle different response formats ──
+      let imgSrc = null;
+
+      if (data.output_image) {
+        if (data.output_image.startsWith('data:')) {
+          imgSrc = data.output_image;
+        } else {
+          imgSrc = 'data:image/png;base64,' + data.output_image;
+        }
+      } else if (data.image_url || data.result_url || data.url) {
+        imgSrc = data.image_url || data.result_url || data.url;
+      } else if (data.result && typeof data.result === 'string') {
+        imgSrc = 'data:image/png;base64,' + data.result;
+      }
+
+      if (!imgSrc) throw new Error('No image found in the model response.');
+
+      // Show the annotated output image
+      showOutput(imgSrc);
+
+      // Show detection count if available
+      if (data.detections !== undefined) {
+        const infoEl = document.getElementById('detectionInfo');
+        document.getElementById('detectionCount').textContent = data.detections;
+        infoEl.style.display = 'flex';
+      }
+
+    } catch (err) {
+      showError(err.message || 'Failed to connect to the model API. Check the endpoint URL.');
+    } finally {
+      setLoading(false);
+      showScanOverlay(false);
+    }
+  }
+
+  /* ── UI Helpers ── */
+  function setLoading(on) {
+    const btn     = document.getElementById('analyzeBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    btn.disabled   = on;
+    spinner.style.display = on ? 'block' : 'none';
+    btnText.style.display = on ? 'none' : 'block';
+
+  }
+
+  function showScanOverlay(on) {
+    const ov = document.getElementById('scanOverlay');
+    if (on) ov.classList.add('active');
+    else    ov.classList.remove('active');
+  }
+
+  function showOutput(src) {
+    document.getElementById('outputPlaceholder').style.display = 'none';
+    const wrap = document.getElementById('outputImgWrap');
+    const img  = document.getElementById('outputImg');
+    img.src = src;
+    wrap.style.display = 'block';
+  }
+
+  function resetOutput() {
+    document.getElementById('outputPlaceholder').style.display = 'flex';
+    document.getElementById('outputImgWrap').style.display = 'none';
+    document.getElementById('outputImg').src = '';
+    document.getElementById('detectionInfo').style.display = 'none';
+  }
+
+  function showError(msg) {
+    const n = document.getElementById('errorNotice');
+    document.getElementById('errorMsg').textContent = msg;
+    n.style.display = 'flex';
+  }
+
+  function hideError() {
+    document.getElementById('errorNotice').style.display = 'none';
+  }
+
+  function downloadResult() {
+    const src = document.getElementById('outputImg').src;
+    if (!src) return;
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = 'xray_result_' + Date.now() + '.png';
+    a.click();
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+</script>
+</body>
+</html>
